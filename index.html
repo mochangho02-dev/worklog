@@ -1143,19 +1143,25 @@
 
       // 응답 없음·연결 실패·모델 없음·서버 혼잡·사용량 초과(429)면 다음 모델로 넘어감 (2026-12-29 창호님 지시)
       const canTryNext = msg => /시간 초과|high demand|500|503|404|not found|NOT_FOUND|Failed to fetch|NetworkError|network|Load failed|429|quota|RESOURCE_EXHAUSTED|exhausted|exceeded|limit/i.test(msg);
+      // 한 모델에 몰아 쓰지 않고 돌아가며 쓰도록, 지난번에 쓴 다음 모델부터 시작 (2026-12-29 창호님 지시)
+      let startIdx = 0;
+      try{ startIdx = Number(localStorage.getItem('worklog_ai_start') || 0) % models.length; }catch(e){}
+      if(!(startIdx >= 0)) startIdx = 0;
       let result, lastErr;
       for(let k = 0; k < models.length; k++){
+        const idx = (startIdx + k) % models.length;
         if(k > 0 && onStatus){
           onStatus(`응답이 없어서 다른 AI 모델로 다시 시도합니다 (${k+1}/${models.length})...`);
           await new Promise(r => setTimeout(r, 1500));
         }
         try{
-          result = await callAi(models[k]);
-          console.log('사진 읽기 성공 모델:', MODEL_NAMES[k]);
+          result = await callAi(models[idx]);
+          console.log('사진 읽기 성공 모델:', MODEL_NAMES[idx]);
+          try{ localStorage.setItem('worklog_ai_start', String((idx + 1) % models.length)); }catch(e){}
           break;
         }catch(err){
           lastErr = err;
-          console.error(MODEL_NAMES[k], '실패', err);
+          console.error(MODEL_NAMES[idx], '실패', err);
           const msg = err && err.message ? err.message : String(err);
           if(!canTryNext(msg)) throw err;
         }
