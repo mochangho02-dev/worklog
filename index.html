@@ -1141,8 +1141,8 @@
         timeout()
       ]);
 
-      // 응답 없음·연결 실패·모델 없음·서버 혼잡이면 다음 모델로 넘어감
-      const canTryNext = msg => /시간 초과|high demand|500|503|404|not found|NOT_FOUND|Failed to fetch|NetworkError|network|Load failed/i.test(msg);
+      // 응답 없음·연결 실패·모델 없음·서버 혼잡·사용량 초과(429)면 다음 모델로 넘어감 (2026-12-29 창호님 지시)
+      const canTryNext = msg => /시간 초과|high demand|500|503|404|not found|NOT_FOUND|Failed to fetch|NetworkError|network|Load failed|429|quota|RESOURCE_EXHAUSTED|exhausted|exceeded|limit/i.test(msg);
       let result, lastErr;
       for(let k = 0; k < models.length; k++){
         if(k > 0 && onStatus){
